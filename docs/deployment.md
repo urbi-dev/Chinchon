@@ -2,7 +2,7 @@
 
 ## Entorno
 
-Usa Node 26 (mínimo 26.13 para `semantic-release`). Los flujos de GitHub Actions leen la versión de `.nvmrc`.
+Usa Node 26 (mínimo 26.13 para `@semantic-release/core`). Los flujos de GitHub Actions leen la versión de `.nvmrc`.
 
 ```bash
 npm ci
@@ -11,6 +11,12 @@ npm run web
 ```
 
 El proyecto usa Expo SDK 58 con React Native 0.88.2 y React 19.3.0. Mantén las versiones de React, React DOM, React Native, Babel y TypeScript alineadas con el SDK. Comprueba los cambios con `npx expo install --check` y `npx expo-doctor@latest`.
+
+### Dependencias indirectas
+
+Los `overrides` de `package.json` se limitan a dos paquetes. `react-native-svg` usa `css-select` 7 para incorporar las correcciones de `domutils` y `css-what`. `@expo/fingerprint` usa `minimatch` 11 para corregir el tratamiento de patrones de archivos.
+
+Al actualizar Expo o `react-native-svg`, comprueba si ya admiten las versiones corregidas sin estas excepciones. Verifica los estilos SVG y ejecuta `npx fingerprint fingerprint:generate`, `npm audit --omit=dev` y `npm audit`. La última comprobación incluye las herramientas de publicación.
 
 ## Aplicaciones nativas
 
@@ -38,6 +44,8 @@ cd android
 
 El APK se genera en `android/app/build/outputs/apk/release/app-release.apk`. La plantilla nativa actual usa una firma de depuración también para `release`. Para distribuir actualizaciones en una tienda hace falta configurar una firma de producción estable.
 
-Al subir cambios a `main`, GitHub Actions prepara la web y el APK. El despliegue en GitHub Pages depende de la compilación web. Cuando ambas compilaciones terminan correctamente, `semantic-release` analiza los commits y, si corresponde, genera el registro de cambios y publica los artefactos en GitHub.
+Al subir cambios a `main`, GitHub Actions prepara la web y el APK. El despliegue en GitHub Pages depende de la compilación web. Cuando ambas compilaciones terminan correctamente, `npm run release` usa `@semantic-release/core` y los plugins de `.releaserc.json` para analizar los commits y, si corresponde, generar el registro de cambios y publicar los artefactos en GitHub.
 
-El plugin de npm actualiza la versión del proyecto en `package.json` y `package-lock.json` después de la compilación. La versión nativa de `app.json` se actualiza manualmente antes de compilar.
+El proyecto es privado. Para actualizar `package.json` y `package-lock.json` después de la compilación, `scripts/prepare-version.mjs` ejecuta `npm version` con el npm del entorno. Esto evita instalar otra copia de npm con `@semantic-release/npm`. La versión nativa de `app.json` se actualiza manualmente antes de compilar.
+
+Fuera de un evento `push` de GitHub Actions, el comando solo simula la publicación u omite la ejecución en solicitudes de cambios. Para simularla también en CI, usa `npm run release -- --dry-run`. La simulación comprueba los permisos del repositorio y requiere credenciales de GitHub.
