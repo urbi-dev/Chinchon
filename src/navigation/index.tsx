@@ -1,83 +1,51 @@
-import React from "react";
-import { View, TouchableOpacity } from "react-native";
-import { NavigationContainer } from "@react-navigation/native";
-import { createNativeStackNavigator } from "@react-navigation/native-stack";
-import { Ionicons } from "@expo/vector-icons";
-
+import { DefaultTheme, NavigationContainer } from "@react-navigation/native";
+import {
+  createNativeStackNavigator,
+  NativeStackScreenProps,
+} from "@react-navigation/native-stack";
 import HomeScreen from "../screens/HomeScreen";
 import PlayerSetupScreen from "../screens/PlayerSetupScreen";
 import ConfigScreen from "../screens/ConfigScreen";
 import GameScreen from "../screens/GameScreen";
 import ScoreHistoryScreen from "../screens/ScoreHistoryScreen";
 import ClassificationScreen from "../screens/ClassificationScreen";
+import { colors } from "../theme";
 
-const Stack = createNativeStackNavigator();
+type Routes = {
+  Home: undefined;
+  PlayerSetup: undefined;
+  Config: undefined;
+  Game: undefined;
+  ScoreHistory: undefined;
+  Classification: undefined;
+};
 
-const AppNavigator = () => {
+export type ScreenProps<T extends keyof Routes> = NativeStackScreenProps<
+  Routes,
+  T
+>;
+const Stack = createNativeStackNavigator<Routes>();
+const theme = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: colors.paper,
+    text: colors.text,
+    primary: colors.felt,
+  },
+};
+
+export default function AppNavigator() {
   return (
-    <NavigationContainer>
-      <Stack.Navigator
-        initialRouteName="Home"
-        screenOptions={{
-          contentStyle: { backgroundColor: "#fff" }, // Set a default white background for all screens
-        }}
-      >
-        <Stack.Screen
-          name="Home"
-          component={HomeScreen}
-          options={{ headerShown: false }}
-        />
-        <Stack.Screen
-          name="PlayerSetup"
-          component={PlayerSetupScreen}
-          options={{ title: "Jugadores" }}
-        />
-        <Stack.Screen
-          name="Config"
-          component={ConfigScreen}
-          options={{ title: "Configuración" }}
-        />
-        <Stack.Screen
-          name="Game"
-          component={GameScreen}
-          options={({ navigation }) => ({
-            title: "Partida",
-            headerRight: () => (
-              <View style={{ flexDirection: "row", gap: 20 }}>
-                <TouchableOpacity
-                  onPress={() => navigation.navigate("ScoreHistory")}
-                >
-                  <Ionicons name="list-outline" size={26} color="#007bff" />
-                </TouchableOpacity>
-                <TouchableOpacity
-                  onPress={() => navigation.navigate("Classification")}
-                >
-                  <Ionicons name="trophy-outline" size={26} color="#007bff" />
-                </TouchableOpacity>
-              </View>
-            ),
-            headerLeft: () => (
-              <TouchableOpacity onPress={() => navigation.navigate("Home")}>
-                <Ionicons name="arrow-back-outline" size={26} color="#007bff" />
-              </TouchableOpacity>
-            ),
-            headerRightContainerStyle: { paddingRight: 15 },
-            headerLeftContainerStyle: { paddingLeft: 15 },
-          })}
-        />
-        <Stack.Screen
-          name="ScoreHistory"
-          component={ScoreHistoryScreen}
-          options={{ title: "Historial" }}
-        />
-        <Stack.Screen
-          name="Classification"
-          component={ClassificationScreen}
-          options={{ title: "Clasificación" }}
-        />
+    <NavigationContainer theme={theme}>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Home" component={HomeScreen} />
+        <Stack.Screen name="PlayerSetup" component={PlayerSetupScreen} />
+        <Stack.Screen name="Config" component={ConfigScreen} />
+        <Stack.Screen name="Game" component={GameScreen} />
+        <Stack.Screen name="ScoreHistory" component={ScoreHistoryScreen} />
+        <Stack.Screen name="Classification" component={ClassificationScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
-};
-
-export default AppNavigator;
+}

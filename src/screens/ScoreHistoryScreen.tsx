@@ -1,150 +1,116 @@
-import React from "react";
-import { View, Text, StyleSheet, ScrollView } from "react-native";
+import { useState } from "react";
+import { ScrollView, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Page } from "../components/Table";
+import type { ScreenProps } from "../navigation";
 import useGameStore from "../state/game-store";
+import { colors, delta, font, scoreColor, ui } from "../theme";
 
-const ScoreHistoryScreen = () => {
+export default function ScoreHistoryScreen({
+  navigation,
+}: ScreenProps<"ScoreHistory">) {
   const { players, history, gameWinnerId } = useGameStore();
-
+  const [width, setWidth] = useState(0);
+  const cell = { width: Math.max(92, (width - 76) / players.length) };
+  const overflow = cell.width * players.length + 76 > width;
   return (
-    <ScrollView horizontal style={styles.scrollView}>
-      <View style={styles.container}>
-        <View style={styles.headerRow}>
-          <Text style={styles.roundHeaderCell}></Text>
-          {players.map((player) => (
-            <Text
-              key={player.id}
-              style={[
-                styles.playerHeaderCell,
-                player.isEliminated && styles.eliminatedPlayerText,
-              ]}
-            >
-              {player.name} {gameWinnerId === player.id && "(CH)"}
-            </Text>
-          ))}
+    <Page wide title="Historial" onBack={navigation.goBack}>
+      {history.length === 0 ? (
+        <View style={styles.empty}>
+          <Ionicons name="time-outline" color={colors.felt} size={48} />
+          <Text style={[ui.name, { marginVertical: 12 }]}>
+            Aún no hay rondas
+          </Text>
+          <Text style={[ui.body, { textAlign: "center" }]}>
+            Los puntos aparecerán aquí al terminar cada ronda.
+          </Text>
         </View>
-        <View style={styles.totalScoreRow}>
-          <Text style={styles.roundDataCell}>Total</Text>
-          {players.map((player) => {
-            const totalScore = history.reduce(
-              (sum, roundData) => sum + (roundData.scores[player.id] || 0),
-              0
-            );
-            return (
-              <Text
-                key={player.id}
-                style={[
-                  styles.playerDataCell,
-                  player.isEliminated && styles.eliminatedPlayerText,
-                ]}
-              >
-                {totalScore}
-              </Text>
-            );
-          })}
-        </View>
-        {history.map((roundData, index) => (
+      ) : (
+        <>
           <View
-            key={index}
-            style={[
-              styles.dataRow,
-              index % 2 === 0 ? styles.evenRow : styles.oddRow,
-            ]}
+            style={ui.panel}
+            onLayout={(e) => setWidth(e.nativeEvent.layout.width - 2)}
           >
-            <Text style={styles.roundDataCell}>{roundData.round}</Text>
-            {players.map((player) => {
-              const score = roundData.scores[player.id];
-              const scoreStyle =
-                score > 0
-                  ? styles.positiveScore
-                  : score < 0
-                  ? styles.negativeScore
-                  : null;
-              return (
-                <Text
-                  key={player.id}
+            <ScrollView horizontal>
+              <View>
+                <View style={styles.row}>
+                  <Text style={styles.round}>Ronda</Text>
+                  {players.map((p) => (
+                    <Text
+                      key={p.id}
+                      style={[styles.name, cell, p.isEliminated && styles.out]}
+                    >
+                      {p.name}
+                      {p.id === gameWinnerId ? " ★" : ""}
+                    </Text>
+                  ))}
+                </View>
+                <View
                   style={[
-                    styles.playerDataCell,
-                    scoreStyle,
-                    player.isEliminated && styles.eliminatedPlayerText,
+                    styles.row,
+                    ui.divider,
+                    { backgroundColor: colors.felt },
                   ]}
                 >
-                  {score || "-"}
-                </Text>
-              );
-            })}
+                  <Text style={[styles.round, { color: colors.panel }]}>
+                    Total
+                  </Text>
+                  {players.map((p) => (
+                    <Text
+                      key={p.id}
+                      style={[styles.points, cell, { color: colors.panel }]}
+                    >
+                      {p.score}
+                    </Text>
+                  ))}
+                </View>
+                {history.map((h) => (
+                  <View key={h.round} style={[styles.row, ui.divider]}>
+                    <Text style={styles.round}>{h.round}</Text>
+                    {players.map(({ id }) => (
+                      <Text
+                        key={id}
+                        style={[
+                          styles.points,
+                          cell,
+                          { color: scoreColor(h.scores[id]) },
+                        ]}
+                      >
+                        {h.scores[id] == null ? "—" : delta(h.scores[id])}
+                      </Text>
+                    ))}
+                  </View>
+                ))}
+              </View>
+            </ScrollView>
           </View>
-        ))}
-      </View>
-    </ScrollView>
+          {overflow && (
+            <Text style={[ui.body, { marginTop: 12 }]}>
+              Desliza la tabla para ver a todos los jugadores.
+            </Text>
+          )}
+          {players.some((p) => p.rebuys > 0) && (
+            <Text style={[ui.body, { marginTop: 12 }]}>
+              El total incluye los ajustes por reenganche.
+            </Text>
+          )}
+        </>
+      )}
+    </Page>
   );
-};
+}
 
 const styles = StyleSheet.create({
-  scrollView: {
-    flex: 1,
-  },
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-  },
-  headerRow: {
-    flexDirection: "row",
-    borderBottomWidth: 2,
-    borderBottomColor: "#333",
-    backgroundColor: "#f0f0f0",
-  },
-  totalScoreRow: {
-    flexDirection: "row",
-    borderBottomWidth: 2,
-    borderBottomColor: "#333",
-    backgroundColor: "#e0e0e0",
-  },
-  roundHeaderCell: {
-    padding: 10,
-    fontWeight: "bold",
-    fontSize: 16,
-    width: 60, // Fixed width for Ronda column
+  empty: { alignItems: "center", paddingVertical: 48 },
+  row: { ...ui.row, minHeight: 54, paddingVertical: 12 },
+  round: {
+    color: colors.felt,
+    fontFamily: font.bold,
+    fontSize: 15,
+    width: 76,
     textAlign: "center",
   },
-  playerHeaderCell: {
-    padding: 10,
-    fontWeight: "bold",
-    fontSize: 16,
-    flex: 1,
-    textAlign: "center",
-  },
-  dataRow: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#eee",
-  },
-  roundDataCell: {
-    padding: 10,
-    width: 60, // Fixed width for Ronda column
-    textAlign: "center",
-    fontSize: 16,
-  },
-  playerDataCell: {
-    padding: 10,
-    flex: 1,
-    textAlign: "center",
-    fontSize: 16,
-  },
-  evenRow: {
-    backgroundColor: "#f9f9f9",
-  },
-  oddRow: {
-    backgroundColor: "#ffffff",
-  },
-  positiveScore: {
-    color: "red",
-  },
-  negativeScore: {
-    color: "green",
-  },
-  eliminatedPlayerText: {
-    color: "#999",
-    textDecorationLine: "line-through",
-  },
+  name: { ...ui.name, fontSize: 16, textAlign: "center", paddingHorizontal: 6 },
+  out: { textDecorationLine: "line-through", color: colors.muted },
+  points: { ...ui.score, textAlign: "center", fontSize: 18 },
 });
-export default ScoreHistoryScreen;

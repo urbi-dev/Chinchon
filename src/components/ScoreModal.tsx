@@ -1,189 +1,115 @@
-import React from "react";
-import { View, Text, StyleSheet, TouchableOpacity, Modal } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
+import { useState } from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { colors, delta, font, scoreColor, ui } from "../theme";
+import { Player } from "../types";
+import AppModal from "./AppModal";
+import { Button } from "./Table";
 
 interface ScoreModalProps {
-  visible: boolean;
-  player: any;
+  player: Player;
   roundScore: number;
   onClose: () => void;
-  onScoreChange: (amount: number) => void;
+  onSave: (amount: number) => void;
   onChinchon: () => void;
 }
 
-const ScoreModal: React.FC<ScoreModalProps> = ({
-  visible,
+export default function ScoreModal({
   player,
   roundScore,
   onClose,
-  onScoreChange,
+  onSave,
   onChinchon,
-}) => {
-  const handlePress = (amount: number) => {
-    onScoreChange(amount);
-  };
-
-  const handleChinchon = () => {
-    onChinchon();
-    onClose();
-  };
-
-  return (
-    <Modal
-      transparent={true}
-      animationType="fade"
-      visible={visible}
-      onRequestClose={onClose}
-    >
-      <View style={styles.centeredView}>
-        <View style={styles.modalView}>
-          <Text style={styles.playerName}>{player?.name}</Text>
-          <Text style={styles.currentScore}>{roundScore}</Text>
-          <View style={styles.buttonGrid}>
-            <View style={styles.rowGrid}>
-              <TouchableOpacity
-                style={[styles.scoreButton, styles.positiveButton]}
-                onPress={() => handlePress(1)}
-              >
-                <Text style={styles.buttonText}>+1</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.scoreButton, styles.positiveButton]}
-                onPress={() => handlePress(5)}
-              >
-                <Text style={styles.buttonText}>+5</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.scoreButton, styles.positiveButton]}
-                onPress={() => handlePress(10)}
-              >
-                <Text style={styles.buttonText}>+10</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.rowGrid}>
-              <TouchableOpacity
-                style={[styles.scoreButton, styles.negativeButton]}
-                onPress={() => handlePress(-1)}
-              >
-                <Text style={styles.buttonText}>-1</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.scoreButton, styles.negativeButton]}
-                onPress={() => handlePress(-5)}
-              >
-                <Text style={styles.buttonText}>-5</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.scoreButton, styles.negativeButton]}
-                onPress={() => handlePress(-10)}
-              >
-                <Text style={styles.buttonText}>-10</Text>
-              </TouchableOpacity>
-            </View>
-            <TouchableOpacity
-              style={styles.chinchonButton}
-              onPress={handleChinchon}
-            >
-              <Text style={styles.buttonText}>¡Chinchón!</Text>
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity style={styles.saveButton} onPress={onClose}>
-            <Text style={styles.saveButtonText}>Guardar</Text>
-          </TouchableOpacity>
+}: ScoreModalProps) {
+  const [draft, setDraft] = useState(roundScore);
+  const [confirm, setConfirm] = useState(false);
+  if (confirm)
+    return (
+      <AppModal
+        title="¡Chinchón!"
+        message={
+          "¿Dar la victoria a " + player.name + " y terminar la partida?"
+        }
+        onClose={() => setConfirm(false)}
+        onConfirm={onChinchon}
+        action="Confirmar victoria"
+      >
+        <View style={{ marginTop: 16 }}>
+          <Button
+            label="Volver a los puntos"
+            tone="outline"
+            onPress={() => setConfirm(false)}
+          />
         </View>
+      </AppModal>
+    );
+  return (
+    <AppModal
+      title={player.name}
+      onClose={onClose}
+      action="Guardar"
+      onConfirm={() => onSave(draft - roundScore)}
+    >
+      <Text style={[ui.label, { textAlign: "center" }]}>
+        Puntos de la ronda
+      </Text>
+      <Text
+        accessibilityLiveRegion="polite"
+        style={[styles.value, { color: scoreColor(draft) }]}
+      >
+        {delta(draft)}
+      </Text>
+      {[1, -1].map((sign) => (
+        <View key={sign} style={[ui.row, { marginBottom: 12 }]}>
+          {[1, 5, 10].map((n, i) => {
+            const amount = sign * n;
+            return (
+              <Pressable
+                key={amount}
+                accessibilityRole="button"
+                onPress={() => setDraft((v) => v + amount)}
+                style={({ pressed }) => [
+                  styles.key,
+                  {
+                    backgroundColor: sign > 0 ? "#fff0ea" : colors.tint,
+                    borderColor: scoreColor(amount),
+                  },
+                  i > 0 && { marginLeft: 10 },
+                  pressed && { opacity: 0.7 },
+                ]}
+              >
+                <Text style={[styles.keyText, { color: scoreColor(amount) }]}>
+                  {delta(amount)}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      ))}
+      <View style={{ marginTop: 10 }}>
+        <Button
+          tone="outline"
+          label="¡Chinchón!"
+          icon="trophy-outline"
+          onPress={() => setConfirm(true)}
+        />
       </View>
-    </Modal>
+    </AppModal>
   );
-};
-
+}
 const styles = StyleSheet.create({
-  centeredView: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    backgroundColor: "rgba(0,0,0,0.5)",
-  },
-  modalView: {
-    margin: 20,
-    backgroundColor: "white",
-    borderRadius: 20,
-    padding: 20,
-    alignItems: "center",
-    shadowColor: "#000",
-    shadowOffset: {
-      width: 0,
-      height: 2,
-    },
-    shadowOpacity: 0.25,
-    shadowRadius: 4,
-    elevation: 5,
-    width: "90%",
-    maxWidth: 400,
-  },
-  playerName: {
-    fontSize: 24,
-    fontWeight: "bold",
-    marginBottom: 15,
+  value: {
+    fontFamily: font.title,
     textAlign: "center",
-  },
-  currentScore: {
     fontSize: 48,
-    fontWeight: "bold",
-    marginBottom: 20,
-    textAlign: "center",
+    marginVertical: 14,
   },
-  buttonGrid: {
-    width: "100%",
-    marginBottom: 15,
-  },
-  rowGrid: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-    marginBottom: 8,
-  },
-  scoreButton: {
-    borderRadius: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 10,
-    margin: 5,
-    alignItems: "center",
-    justifyContent: "center",
+  key: {
     flex: 1,
-  },
-  buttonText: {
-    color: "white",
-    fontSize: 18,
-    fontWeight: "bold",
-    textAlign: "center",
-  },
-  positiveButton: {
-    backgroundColor: "#dc3545",
-  },
-  negativeButton: {
-    backgroundColor: "#28a745",
-  },
-  chinchonButton: {
-    backgroundColor: "#ffc107",
-    borderRadius: 10,
-    paddingVertical: 20,
-    marginTop: 8,
-    marginHorizontal: 20,
     alignItems: "center",
     justifyContent: "center",
+    minHeight: 54,
+    borderWidth: 2,
+    borderRadius: 14,
   },
-  saveButton: {
-    backgroundColor: "#007bff",
-    borderRadius: 10,
-    paddingVertical: 15,
-    paddingHorizontal: 40,
-    marginTop: 20,
-  },
-  saveButtonText: {
-    color: "white",
-    fontSize: 22,
-    fontWeight: "bold",
-  },
+  keyText: { fontFamily: font.bold, fontSize: 22 },
 });
-
-export default ScoreModal;

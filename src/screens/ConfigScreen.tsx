@@ -1,112 +1,106 @@
-import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import useGameStore from '../state/game-store';
+import { StyleSheet, Text, View } from "react-native";
+import { Button, IconButton, Page } from "../components/Table";
+import type { ScreenProps } from "../navigation";
+import useGameStore from "../state/game-store";
+import { colors, font, ui } from "../theme";
 
-const ConfigScreen = ({ navigation }: any) => {
-  const { rebuyLimit, setRebuyLimit, scoreLimit, setScoreLimit } = useGameStore();
-
-  const handleRebuyDecrement = () => {
-    if (rebuyLimit === null) setRebuyLimit(10); // From infinity to 10
-    else if (rebuyLimit > 0) setRebuyLimit(rebuyLimit - 1);
-    else if (rebuyLimit === 0) setRebuyLimit(null); // From 0 to infinity
-  };
-
-  const handleRebuyIncrement = () => {
-    if (rebuyLimit === null) setRebuyLimit(0); // From infinity to 0
-    else setRebuyLimit(rebuyLimit + 1);
-  };
-
-  const handleScoreLimitDecrement = () => {
-    if (scoreLimit > 50) setScoreLimit(scoreLimit - 10);
-  };
-
-  const handleScoreLimitIncrement = () => {
-    setScoreLimit(scoreLimit + 10);
-  };
-
+type StepperProps = {
+  label: string;
+  hint: string;
+  value: number | null;
+  decrease: () => void;
+  increase: () => void;
+  minimum?: number;
+};
+function Stepper({
+  label,
+  hint,
+  value,
+  decrease,
+  increase,
+  minimum,
+}: StepperProps) {
   return (
-    <View style={styles.container}>
-      <View>
-        <View style={styles.settingRow}>
-          <Text style={styles.settingLabel}>Reenganches</Text>
-          <View style={styles.spinnerContainer}>
-            <TouchableOpacity onPress={handleRebuyDecrement} style={styles.spinnerButton}>
-              <Ionicons name="remove-circle-outline" size={40} color="#dc3545" />
-            </TouchableOpacity>
-            <Text style={styles.rebuyValue}>{rebuyLimit === null ? '∞' : rebuyLimit}</Text>
-            <TouchableOpacity onPress={handleRebuyIncrement} style={styles.spinnerButton}>
-              <Ionicons name="add-circle-outline" size={40} color="#28a745" />
-            </TouchableOpacity>
-          </View>
-        </View>
-
-        <View style={styles.settingRow}>
-          <Text style={styles.settingLabel}>Límite de Puntos</Text>
-          <View style={styles.spinnerContainer}>
-            <TouchableOpacity onPress={handleScoreLimitDecrement} style={styles.spinnerButton}>
-              <Ionicons name="remove-circle-outline" size={40} color="#dc3545" />
-            </TouchableOpacity>
-            <Text style={styles.rebuyValue}>{scoreLimit}</Text>
-            <TouchableOpacity onPress={handleScoreLimitIncrement} style={styles.spinnerButton}>
-              <Ionicons name="add-circle-outline" size={40} color="#28a745" />
-            </TouchableOpacity>
-          </View>
-        </View>
+    <View style={[ui.panel, styles.setting]}>
+      <Text style={ui.name}>{label}</Text>
+      <Text style={[ui.small, { marginTop: 5 }]}>{hint}</Text>
+      <View style={styles.controls}>
+        <IconButton
+          label={"Reducir " + label.toLowerCase()}
+          icon="remove"
+          disabled={value === minimum}
+          onPress={decrease}
+        />
+        <Text
+          accessibilityLiveRegion="polite"
+          accessibilityLabel={value === null ? "Sin límite" : String(value)}
+          style={[styles.value, value === null && { fontFamily: font.body }]}
+        >
+          {value ?? "∞"}
+        </Text>
+        <IconButton
+          label={"Aumentar " + label.toLowerCase()}
+          icon="add"
+          onPress={increase}
+        />
       </View>
-      <TouchableOpacity style={styles.button} onPress={() => navigation.navigate('Game')}>
-        <Text style={styles.buttonText}>Empezar Partida</Text>
-      </TouchableOpacity>
     </View>
   );
-};
+}
 
+export default function ConfigScreen({ navigation }: ScreenProps<"Config">) {
+  const {
+    players,
+    rebuyLimit,
+    setRebuyLimit,
+    scoreLimit,
+    setScoreLimit,
+    saveGame,
+  } = useGameStore();
+  const start = () => {
+    saveGame();
+    navigation.reset({
+      index: 1,
+      routes: [{ name: "Home" }, { name: "Game" }],
+    });
+  };
+  return (
+    <Page
+      title="Configuración"
+      subtitle={players.length + " jugadores en la mesa"}
+      onBack={navigation.goBack}
+      footer={<Button label="Empezar partida" icon="play" onPress={start} />}
+    >
+      <Stepper
+        label="Límite de puntos"
+        hint="Si lo superas, tendrás que reengancharte."
+        value={scoreLimit}
+        minimum={50}
+        decrease={() => setScoreLimit(scoreLimit - 10)}
+        increase={() => setScoreLimit(scoreLimit + 10)}
+      />
+      <Stepper
+        label="Reenganches"
+        hint="Veces que puedes volver a entrar. Usa ∞ para jugar sin límite."
+        value={rebuyLimit}
+        decrease={() =>
+          setRebuyLimit(
+            rebuyLimit === null ? 10 : rebuyLimit === 0 ? null : rebuyLimit - 1,
+          )
+        }
+        increase={() => setRebuyLimit(rebuyLimit === null ? 0 : rebuyLimit + 1)}
+      />
+    </Page>
+  );
+}
 const styles = StyleSheet.create({
-  container: {
+  setting: { padding: 20, marginBottom: 16 },
+  controls: { ...ui.row, justifyContent: "space-between", marginTop: 20 },
+  value: {
     flex: 1,
-    padding: 20,
-    justifyContent: 'space-between',
-  },
-  title: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    marginBottom: 40,
-  },
-  settingRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  settingLabel: {
-    fontSize: 18,
-  },
-  spinnerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  spinnerButton: {
-    padding: 5,
-  },
-  rebuyValue: {
-    marginHorizontal: 20,
-    fontSize: 22,
-    fontWeight: 'bold',
-    minWidth: 40,
-    textAlign: 'center',
-  },
-  button: {
-    backgroundColor: '#007bff',
-    padding: 15,
-    borderRadius: 5,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
+    textAlign: "center",
+    fontFamily: font.title,
+    fontSize: 32,
+    color: colors.felt,
   },
 });
-
-export default ConfigScreen;

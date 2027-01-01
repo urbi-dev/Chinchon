@@ -40,27 +40,9 @@ type GameState = {
 
 Manual, sin middleware de Zustand. Se usa `AsyncStorage` con clave `"chinchon-game"`.
 
-Se persiste en cada:
-- `nextRound()`
-- `chinchonWin()`
-- `startNewGame()`
+La app llama a `saveGame()` al empezar la partida, confirmar una puntuación, cerrar una ronda o declarar una victoria por chinchón. Cerrar el modal de puntos sin guardar descarta los cambios del modal.
 
-## Funciones de serialización
-
-```typescript
-// Guardar estado (excluye funciones)
-const saveGame = (state: StoreState) => {
-  const { saveGame: _, loadGame: __, ...rest } = state;
-  AsyncStorage.setItem("chinchon-game", JSON.stringify(rest));
-};
-
-// Cargar estado
-const loadGame = async () => {
-  const saved = await AsyncStorage.getItem("chinchon-game");
-  if (saved) return JSON.parse(saved);
-  return null;
-};
-```
+`loadGame()` restaura los datos guardados al entrar en Inicio. `startNewGame()` borra la partida anterior y restablece los valores iniciales.
 
 ## Acciones principales
 

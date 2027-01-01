@@ -1,106 +1,126 @@
+import { useRef, useState } from "react";
+import { Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Avatar, Button, IconButton, Page } from "../components/Table";
+import type { ScreenProps } from "../navigation";
+import useGameStore from "../state/game-store";
+import { colors, font, ui } from "../theme";
 
-import React, { useState, useEffect } from 'react';
-import { View, Text, TextInput, StyleSheet, FlatList, TouchableOpacity } from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import useGameStore from '../state/game-store';
-
-const PlayerSetupScreen = ({ navigation }: any) => {
-  const [name, setName] = useState('');
-  const { players, addPlayer, removePlayer, startNewGame } = useGameStore();
-
-  useEffect(() => {
-    startNewGame();
-  }, []);
-
-  const handleAddPlayer = () => {
-    if (name.trim()) {
-      addPlayer(name.trim());
-      setName('');
-    }
+export default function PlayerSetupScreen({
+  navigation,
+}: ScreenProps<"PlayerSetup">) {
+  const [name, setName] = useState("");
+  const input = useRef<React.ComponentRef<typeof TextInput>>(null);
+  const { players, addPlayer, removePlayer } = useGameStore();
+  const add = () => {
+    if (!name.trim()) return;
+    addPlayer(name.trim());
+    setName("");
+    input.current?.focus();
   };
-
   return (
-    <View style={styles.container}>
-      <View style={styles.inputContainer}>
+    <Page
+      title="Jugadores"
+      subtitle="Añade al menos dos personas para empezar."
+      onBack={navigation.goBack}
+      footer={
+        <Button
+          label="Siguiente"
+          icon="arrow-forward"
+          disabled={players.length < 2}
+          onPress={() => navigation.navigate("Config")}
+        />
+      }
+    >
+      <View style={ui.row}>
         <TextInput
+          ref={input}
+          accessibilityLabel="Nombre del jugador"
           style={styles.input}
           placeholder="Nombre del jugador"
+          placeholderTextColor="#52675e"
           value={name}
+          autoCapitalize="words"
+          autoCorrect={false}
           onChangeText={setName}
+          returnKeyType="done"
+          submitBehavior="submit"
+          onSubmitEditing={add}
         />
-        <TouchableOpacity onPress={handleAddPlayer} style={styles.iconButton}>
-          <Ionicons name="add-circle-outline" size={40} color="#28a745" />
-        </TouchableOpacity>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Añadir jugador"
+          onPress={add}
+          disabled={!name.trim()}
+          style={({ pressed }) => [
+            styles.add,
+            !name.trim() && { opacity: 0.6 },
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          <Ionicons name="add" size={30} color={colors.deep} />
+        </Pressable>
       </View>
-      <FlatList
-        data={players}
-        renderItem={({ item }) => (
-          <View style={styles.playerRow}>
-            <Text style={styles.playerName}>{item.name}</Text>
-            <TouchableOpacity onPress={() => removePlayer(item.id)} style={styles.iconButton}>
-              <Ionicons name="remove-circle-outline" size={40} color="#dc3545" />
-            </TouchableOpacity>
-          </View>
-        )}
-        keyExtractor={(item) => item.id}
-      />
-      <TouchableOpacity
-        style={[styles.button, players.length < 2 && styles.disabledButton]}
-        disabled={players.length < 2}
-        onPress={() => navigation.navigate('Config')}>
-        <Text style={styles.buttonText}>Siguiente</Text>
-      </TouchableOpacity>
-    </View>
+      <Text style={[ui.label, { marginTop: 30, marginBottom: 12 }]}>
+        En la mesa · {players.length}
+      </Text>
+      {players.length === 0 ? (
+        <View style={styles.empty}>
+          <Ionicons name="people-outline" color={colors.muted} size={38} />
+          <Text style={[ui.body, { marginTop: 8 }]}>¿Quién juega hoy?</Text>
+        </View>
+      ) : (
+        <View style={ui.panel}>
+          {players.map((p, i) => (
+            <View key={p.id} style={[ui.listItem, i > 0 && ui.divider]}>
+              <Avatar name={p.name} index={i} />
+              <Text style={[ui.name, ui.fill, { marginRight: 8 }]}>
+                {p.name}
+              </Text>
+              <IconButton
+                icon="close"
+                label={"Quitar a " + p.name}
+                onPress={() => removePlayer(p.id)}
+              />
+            </View>
+          ))}
+        </View>
+      )}
+    </Page>
   );
-};
-
+}
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
-  },
-  inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 20,
-  },
   input: {
     flex: 1,
-    borderWidth: 1,
-    borderColor: '#ccc',
-    padding: 10,
-    marginRight: 10,
-    borderRadius: 5,
+    minWidth: 0,
+    backgroundColor: colors.panel,
+    color: colors.deep,
+    fontFamily: font.body,
+    fontSize: 17,
+    minHeight: 56,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.deep,
   },
-  playerRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+  add: {
+    width: 56,
+    height: 56,
+    marginLeft: 10,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: colors.gold,
+    borderRadius: 14,
+    borderWidth: 2,
+    borderColor: colors.deep,
+    boxShadow: "0 3px 0 #063e2e",
   },
-  playerName: {
-    fontSize: 18,
-  },
-  iconButton: {
-    padding: 5,
-  },
-  button: {
-    backgroundColor: '#007bff',
-    padding: 15,
-    borderRadius: 5,
-    alignItems: 'center',
-    marginTop: 20,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: 'bold',
-  },
-  disabledButton: {
-    backgroundColor: '#ccc',
+  empty: {
+    alignItems: "center",
+    paddingVertical: 36,
+    borderColor: colors.line,
+    borderStyle: "dashed",
+    borderWidth: 2,
+    borderRadius: 18,
   },
 });
-
-export default PlayerSetupScreen;

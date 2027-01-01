@@ -1,138 +1,102 @@
-import React from "react";
-import {
-  View,
-  Text,
-  StyleSheet,
-  FlatList,
-  TouchableOpacity,
-} from "react-native";
+import { Image, StyleSheet, Text, View } from "react-native";
+import Ionicons from "@expo/vector-icons/Ionicons";
+import { Button, Page } from "../components/Table";
+import type { ScreenProps } from "../navigation";
 import useGameStore from "../state/game-store";
+import { colors, font, ui } from "../theme";
 
-
-const ClassificationScreen = ({ navigation }: any) => {
-  const { players, gameWinnerId, gameEnded } = useGameStore();
-
-  const sortedPlayers = [...players].sort((a, b) => {
-    if (gameWinnerId) {
-      if (a.id === gameWinnerId) return -1;
-      if (b.id === gameWinnerId) return 1;
-    }
-    if (a.isEliminated && !b.isEliminated) return 1;
-    if (!a.isEliminated && b.isEliminated) return -1;
-    return a.score - b.score;
+export default function ClassificationScreen({
+  navigation,
+}: ScreenProps<"Classification">) {
+  const { players, gameWinnerId, gameEnded, history, round } = useGameStore();
+  const ranking = [...players].sort((a, b) => {
+    if (a.id === gameWinnerId) return -1;
+    if (b.id === gameWinnerId) return 1;
+    return Number(a.isEliminated) - Number(b.isEliminated) || a.score - b.score;
   });
-
+  const chinchon = gameEnded && history.length < round;
+  const back = () => (gameEnded ? navigation.popToTop() : navigation.goBack());
   return (
-    <View style={styles.container}>
-      <FlatList
-        data={sortedPlayers}
-        renderItem={({ item, index }) => (
+    <Page
+      title={gameEnded ? "Resultados" : "Clasificación"}
+      onBack={back}
+      subtitle={
+        gameEnded
+          ? undefined
+          : history.length === 0
+            ? "Todavía no hay rondas cerradas."
+            : "Tras la ronda " + history.length
+      }
+      footer={
+        <Button
+          label={gameEnded ? "Volver al inicio" : "Continuar"}
+          icon={gameEnded ? "home-outline" : "arrow-forward"}
+          onPress={back}
+        />
+      }
+    >
+      {gameEnded && (
+        <View style={styles.winner}>
+          {chinchon ? (
+            <Image
+              source={require("../../assets/brand/escalera.png")}
+              style={{ width: 134, height: 107 }}
+            />
+          ) : (
+            <Ionicons name="trophy" size={44} color={colors.gold} />
+          )}
+          <Text style={styles.winText}>
+            {chinchon ? "¡Chinchón!" : "¡Victoria!"}
+          </Text>
+          <Text style={ui.name}>{ranking[0].name} gana la partida</Text>
+        </View>
+      )}
+      <View style={ui.panel}>
+        {ranking.map((p, i) => (
           <View
-            style={[
-              styles.playerRow,
-              index === 0 && styles.firstPlace,
-              index === 1 && styles.secondPlace,
-              index === 2 && styles.thirdPlace,
-              item.isEliminated && styles.eliminatedPlayer,
-            ]}
+            key={p.id}
+            style={[ui.listItem, { minHeight: 64 }, i > 0 && ui.divider]}
           >
-            <Text style={styles.positionText}>{index + 1}.</Text>
-            <Text
-              style={[
-                styles.playerName,
-                item.isEliminated && styles.eliminatedPlayerText,
-              ]}
-            >
-              {item.name} {item.id === gameWinnerId && '(CH)'}
+            <Text style={[styles.position, i === 0 && { color: colors.felt }]}>
+              {i + 1}
             </Text>
-            <Text
-              style={[
-                styles.playerScore,
-                item.isEliminated && styles.eliminatedPlayerText,
-              ]}
-            >
-              {item.isEliminated ? "Eliminado" : item.score}
-            </Text>
+            <View style={ui.fill}>
+              <Text
+                style={[ui.name, p.isEliminated && { color: colors.muted }]}
+              >
+                {p.name}
+              </Text>
+              {p.isEliminated ? (
+                <Text style={ui.small}>Eliminado</Text>
+              ) : (
+                p.rebuys > 0 && (
+                  <Text style={ui.small}>Reenganches · {p.rebuys}</Text>
+                )
+              )}
+            </View>
+            <Text style={[ui.score, { marginLeft: 12 }]}>{p.score}</Text>
+            <Text style={[ui.small, { marginLeft: 6 }]}>pts</Text>
           </View>
-        )}
-        keyExtractor={(item) => item.id}
-        style={{ flex: 1 }}
-      />
-      <TouchableOpacity
-        style={styles.button}
-        onPress={() => navigation.navigate("Game")}
-      >
-        <Text style={styles.buttonText}>Continuar</Text>
-      </TouchableOpacity>
-      
-    </View>
+        ))}
+      </View>
+      <View style={{ marginTop: 20 }}>
+        <Button
+          tone="outline"
+          label="Historial"
+          icon="time-outline"
+          onPress={() => navigation.navigate("ScoreHistory")}
+        />
+      </View>
+    </Page>
   );
-};
-
+}
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    padding: 20,
+  position: {
+    fontFamily: font.title,
+    fontSize: 23,
+    color: colors.muted,
+    width: 38,
   },
-  playerRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 15,
-    marginBottom: 10,
-    borderRadius: 8,
-    backgroundColor: "#f9f9f9",
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 1.41,
-    elevation: 2,
-  },
-  positionText: {
-    fontSize: 20,
-    fontWeight: "bold",
-    marginRight: 10,
-    color: "#333",
-  },
-  playerName: {
-    fontSize: 18,
-    flex: 1,
-    color: "#333",
-  },
-  playerScore: {
-    fontSize: 18,
-    fontWeight: "bold",
-    color: "#333",
-  },
-  firstPlace: {
-    backgroundColor: "#FFD700", // Gold
-  },
-  secondPlace: {
-    backgroundColor: "#C0C0C0", // Silver
-  },
-  thirdPlace: {
-    backgroundColor: "#CD7F32", // Bronze
-  },
-  eliminatedPlayer: {
-    backgroundColor: "#ffcccc",
-    opacity: 0.6,
-  },
-  button: {
-    backgroundColor: "#007bff",
-    padding: 15,
-    borderRadius: 5,
-    alignItems: "center",
-    marginTop: 20,
-  },
-  buttonText: {
-    color: "#fff",
-    fontSize: 16,
-    fontWeight: "bold",
-  },
-  eliminatedPlayerText: {
-    color: "#999",
-    textDecorationLine: "line-through",
-  },
+  winner: { alignItems: "center", marginBottom: 18 },
+  winText: { ...ui.title, color: colors.felt, fontSize: 30, marginVertical: 6 },
 });
-
-export default ClassificationScreen;

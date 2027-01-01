@@ -5,7 +5,7 @@ import { GameState, Player } from "../types";
 interface ChinchonGameState extends GameState {
   scoreLimit: number;
   round: number;
-  history: any[];
+  history: { round: number; scores: Record<string, number> }[];
   currentRoundScores: { [playerId: string]: number };
   gameWinnerId: string | null;
   gameEnded: boolean;
@@ -15,6 +15,7 @@ interface ChinchonGameState extends GameState {
   setRebuyLimit: (limit: number | null) => void;
   setScoreLimit: (limit: number) => void;
   nextRound: () => void;
+  saveGame: () => Promise<void>;
   loadGame: () => Promise<boolean>;
   startNewGame: () => void;
   chinchonWin: (winnerId: string) => void;
@@ -85,17 +86,18 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
     } = get();
 
     // 1. Save current round scores to history
+    if (get().gameEnded) return;
     const roundHistory = { round, scores: { ...currentRoundScores } };
     const newHistory = [...history, roundHistory];
 
     // 2. Add round scores to total scores
-    let playersWithNewTotal = players.map((p) => ({
+    const playersWithNewTotal = players.map((p) => ({
       ...p,
       score: p.score + (currentRoundScores[p.id] || 0),
     }));
 
     // 3. Apply elimination and rebuy logic
-    let playersInGame = playersWithNewTotal.filter((p) => !p.isEliminated);
+    const playersInGame = playersWithNewTotal.filter((p) => !p.isEliminated);
     const playersOverLimit = playersInGame.filter((p) => p.score > scoreLimit); // Cambiado >= por >
 
     if (playersInGame.length - playersOverLimit.length < 2) {
@@ -107,7 +109,7 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
         players: playersWithNewTotal,
         history: newHistory,
       });
-      AsyncStorage.setItem("chinchon-game", JSON.stringify(get()));
+      get().saveGame();
       return;
     }
 
@@ -146,8 +148,10 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
       currentRoundScores: newCurrentScores,
     });
 
-    AsyncStorage.setItem("chinchon-game", JSON.stringify(get()));
+    get().saveGame();
   },
+
+  saveGame: () => AsyncStorage.setItem("chinchon-game", JSON.stringify(get())),
 
   loadGame: async () => {
     const savedGame = await AsyncStorage.getItem("chinchon-game");
@@ -177,7 +181,7 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
     set(() => {
       return { gameWinnerId: winnerId, gameEnded: true };
     });
-    AsyncStorage.setItem("chinchon-game", JSON.stringify(get()));
+    get().saveGame();
   },
 }));
 
