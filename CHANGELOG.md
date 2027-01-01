@@ -1,3 +1,14 @@
+# [1.2.0](https://github.com/urbi-dev/Chinchon/compare/v1.1.0...v1.2.0) (2027-01-01)
+
+### Bug Fixes
+
+* **deps:** remove vulnerable dependencies from app and release tooling ([66bc831](https://github.com/urbi-dev/Chinchon/commit/66bc8312943d33d99a5451f92fd567fc04e3516d))
+
+### Features
+
+* **brand:** pair the jester with a seven-card run of oros ([b009a38](https://github.com/urbi-dev/Chinchon/commit/b009a382fea3c9ef6736ba6868f72a74e33669ec))
+* redesign the scorekeeper and resume games between rounds ([1241786](https://github.com/urbi-dev/Chinchon/commit/1241786793f327773f3be2a9d8b5ab35e80803a8))
+
 # [1.1.0](https://github.com/urbi-dev/Chinchon/compare/v1.0.4...v1.1.0) (2026-07-01)
 
 
