@@ -1,6 +1,8 @@
 {
   "expo": {
     "android": {
+      "package": "com.anonymous.chinchoncalc",
+      "versionCode": 1,
       "adaptiveIcon": {
         "backgroundColor": "#006644",
         "foregroundImage": "./assets/adaptive-icon.png"
@@ -14,7 +16,7 @@
     "orientation": "portrait",
     "slug": "chinchon-calc",
     "userInterfaceStyle": "light",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "web": {
       "favicon": "./public/favicon.png",
       "output": "single"

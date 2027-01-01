@@ -5,15 +5,47 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - name: Calculate release version
+        id: plan
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npm run release -- --dry-run
+
   build-web:
+    needs: plan
     uses: ./.github/workflows/web.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
 
   build-android:
+    needs: plan
     uses: ./.github/workflows/android.yml
+    with:
+      version: ${{ needs.plan.outputs.version }}
 
   release:
-    needs: [build-web, build-android]
+    needs: [plan, build-web, build-android]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -54,6 +86,7 @@ jobs:
       - name: Release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUILD_VERSION: ${{ needs.plan.outputs.version }}
         run: npm run release
 
   deploy:

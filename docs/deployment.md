@@ -42,10 +42,20 @@ cd android
 ./gradlew assembleRelease
 ```
 
-El APK se genera en `android/app/build/outputs/apk/release/app-release.apk`. La plantilla nativa actual usa una firma de depuración también para `release`. Para distribuir actualizaciones en una tienda hace falta configurar una firma de producción estable.
+El APK de Gradle se genera en `android/app/build/outputs/apk/release/app-release.apk`. Es un archivo intermedio con la firma de depuración de Expo. Para distribuir la aplicación usa el APK firmado de GitHub Releases.
 
-Al subir cambios a `main`, GitHub Actions prepara la web y el APK. El despliegue en GitHub Pages depende de la compilación web. Cuando ambas compilaciones terminan correctamente, `npm run release` usa `@semantic-release/core` y los plugins de `.releaserc.json` para analizar los commits y, si corresponde, generar el registro de cambios y publicar los artefactos en GitHub.
+### Versión automática
 
-El proyecto es privado. Para actualizar `package.json` y `package-lock.json` después de la compilación, `scripts/prepare-version.mjs` ejecuta `npm version` con el npm del entorno. Esto evita instalar otra copia de npm con `@semantic-release/npm`. La versión nativa de `app.json` se actualiza manualmente antes de compilar.
+En cada push a `main`, el job `plan` ejecuta `npm run release -- --dry-run` para calcular la próxima versión con `@semantic-release/core` y `.releaserc.json`. Si los commits no requieren una release, se compila la versión actual. La simulación comprueba los permisos del repositorio y requiere credenciales de GitHub.
 
-Fuera de un evento `push` de GitHub Actions, el comando solo simula la publicación u omite la ejecución en solicitudes de cambios. Para simularla también en CI, usa `npm run release -- --dry-run`. La simulación comprueba los permisos del repositorio y requiere credenciales de GitHub.
+Antes de exportar la web y de generar Android, cada job ejecuta `scripts/prepare-version.mjs` sobre el mismo commit. El script sincroniza `package.json`, `package-lock.json` y `expo.version` mediante el npm del entorno y la configuración de Expo. Incrementa `expo.android.versionCode` una sola vez por versión nueva. No edites estos campos manualmente.
+
+GitHub Pages se despliega al terminar la web. Una vez listos ambos artefactos, el job `release` comprueba que la versión calculada sigue coincidiendo, guarda los cambios de versión y el registro de cambios, crea la etiqueta y publica el APK y el ZIP.
+
+### Firma de Android
+
+El entorno de GitHub Actions `android-production` admite solo la rama `main`. El paso de firma recibe `ANDROID_KEYSTORE_BASE64` (almacén PKCS12 codificado en base64, alias `chinchon`) y `ANDROID_KEYSTORE_PASSWORD` (contraseña del almacén y de la clave). Mantén una copia de seguridad cifrada fuera del repositorio y guarda la contraseña por separado.
+
+`scripts/sign-android.sh` usa `apksigner` para sustituir la firma de depuración en una copia del APK. Antes de subirla comprueba la firma y la huella SHA-256 del certificado de producción, el identificador de la app, la versión y el código de Android. Si falla alguna comprobación, el job se detiene. El almacén temporal se elimina al salir.
+
+Las versiones hasta la 1.2.0 usan una firma de depuración. Para pasar a la firma de producción hay que desinstalar la versión anterior, lo que borra las partidas locales. Conserva la misma clave de producción para las actualizaciones posteriores.

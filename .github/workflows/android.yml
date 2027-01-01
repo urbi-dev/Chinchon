@@ -2,13 +2,20 @@ name: Build Android
 
 on:
   workflow_call:
+    inputs:
+      version:
+        type: string
+        required: true
 
 jobs:
   build:
     runs-on: ubuntu-latest
+    environment: android-production
     steps:
       - name: Checkout repository
         uses: actions/checkout@v5
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v5
@@ -25,16 +32,29 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Apply build version
+        env:
+          BUILD_VERSION: ${{ inputs.version }}
+        run: node scripts/prepare-version.mjs "$BUILD_VERSION"
+
       - name: Generate native project
         run: npx expo prebuild --platform android --no-install
 
       - name: Build APK
         run: |
           cd android
-          ./gradlew assembleRelease
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Sign and verify production APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUILD_VERSION: ${{ inputs.version }}
+        run: bash scripts/sign-android.sh
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v6
         with:
           name: chinchon-android
-          path: android/app/build/outputs/apk/release/app-release.apk
+          path: ${{ runner.temp }}/app-release.apk
+          if-no-files-found: error

@@ -1,4 +1,6 @@
+import { appendFileSync } from "node:fs";
 import { parseArgs } from "node:util";
+import pkg from "../package.json" with { type: "json" };
 import release, {
   getLogger,
   resolveConfig,
@@ -23,5 +25,10 @@ if (!envCi.isPr) {
     { dryRun },
     { buildPlugins: true },
   );
-  await release({ context: { ...context, options }, plugins });
+  const result = await release({ context: { ...context, options }, plugins });
+  if (dryRun && env.GITHUB_OUTPUT) {
+    // Los pushes sin release siguen compilando la versión actual.
+    const version = result?.nextRelease?.version ?? pkg.version;
+    appendFileSync(env.GITHUB_OUTPUT, `version=${version}\n`);
+  }
 }
