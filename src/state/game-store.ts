@@ -1,27 +1,27 @@
 import { create } from "zustand";
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import { GameState, Player } from "../types";
+import type { GameState, Player, SavedGame } from "../types";
+import { listGames, newGameId, saveGame, snapshot } from "./saved-games";
 
 interface ChinchonGameState extends GameState {
-  scoreLimit: number;
-  round: number;
-  history: { round: number; scores: Record<string, number> }[];
-  currentRoundScores: { [playerId: string]: number };
-  gameWinnerId: string | null;
-  gameEnded: boolean;
+  gameId: string | null;
+  saveStatus: "saving" | "saved" | "error";
+  catalog: Awaited<ReturnType<typeof listGames>> | "error" | null;
+  refreshGames: () => void;
+  beginGame: (name: string) => Promise<boolean>;
   addPlayer: (name: string) => void;
   removePlayer: (id: string) => void;
   updateRoundScore: (id: string, amount: number) => void;
   setRebuyLimit: (limit: number | null) => void;
   setScoreLimit: (limit: number) => void;
   nextRound: () => void;
-  saveGame: () => Promise<void>;
-  loadGame: () => Promise<boolean>;
+  saveGame: () => Promise<boolean>;
+  loadGame: (game: SavedGame) => void;
   startNewGame: () => void;
   chinchonWin: (winnerId: string) => void;
 }
 
-const useGameStore = create<ChinchonGameState>((set, get) => ({
+const initialGame: GameState = {
+  name: "",
   players: [],
   rebuyLimit: null,
   scoreLimit: 100,
@@ -30,6 +30,30 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
   currentRoundScores: {},
   gameWinnerId: null,
   gameEnded: false,
+};
+
+let latestWrite: Promise<void> | undefined;
+let latestRead: ReturnType<typeof listGames> | undefined;
+
+const useGameStore = create<ChinchonGameState>((set, get) => ({
+  ...initialGame,
+  gameId: null,
+  saveStatus: "saved",
+  catalog: null,
+
+  refreshGames: () => {
+    set({ catalog: null });
+    const read = listGames();
+    latestRead = read;
+    read.then(
+      (catalog) => {
+        if (latestRead === read) set({ catalog });
+      },
+      () => {
+        if (latestRead === read) set({ catalog: "error" });
+      },
+    );
+  },
 
   addPlayer: (name: string) => {
     const newPlayer: Player = {
@@ -65,6 +89,7 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
         [id]: (state.currentRoundScores[id] || 0) + amount,
       },
     }));
+    get().saveGame();
   },
 
   setRebuyLimit: (limit: number | null) => {
@@ -151,30 +176,35 @@ const useGameStore = create<ChinchonGameState>((set, get) => ({
     get().saveGame();
   },
 
-  saveGame: () => AsyncStorage.setItem("chinchon-game", JSON.stringify(get())),
+  beginGame: (name) => {
+    set({ gameId: newGameId(), name: name.trim() });
+    return get().saveGame();
+  },
 
-  loadGame: async () => {
-    const savedGame = await AsyncStorage.getItem("chinchon-game");
-    if (savedGame) {
-      const gameState = JSON.parse(savedGame);
-      set(gameState);
+  saveGame: async () => {
+    const game = get();
+    if (!game.gameId) return false;
+    const write = saveGame(game.gameId, game);
+    latestWrite = write;
+    set({ saveStatus: "saving" });
+    try {
+      await write;
+      if (latestWrite === write) set({ saveStatus: "saved" });
       return true;
+    } catch {
+      if (latestWrite === write) set({ saveStatus: "error" });
+      return false;
     }
-    return false;
+  },
+
+  loadGame: (game) => {
+    latestWrite = undefined;
+    set({ ...snapshot(game), gameId: game.id, saveStatus: "saved" });
   },
 
   startNewGame: () => {
-    set({
-      players: [],
-      history: [],
-      rebuyLimit: null,
-      scoreLimit: 100,
-      round: 1,
-      currentRoundScores: {},
-      gameWinnerId: null,
-      gameEnded: false,
-    });
-    AsyncStorage.removeItem("chinchon-game");
+    latestWrite = undefined;
+    set({ ...initialGame, gameId: null, saveStatus: "saved" });
   },
 
   chinchonWin: (winnerId: string) => {

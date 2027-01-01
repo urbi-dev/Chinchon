@@ -8,6 +8,7 @@ import {
 } from "react-native";
 import Ionicons from "@expo/vector-icons/Ionicons";
 import { Avatar, Button, IconButton, Page } from "../components/Table";
+import SaveGuard from "../components/SaveGuard";
 import ScoreModal from "../components/ScoreModal";
 import type { ScreenProps } from "../navigation";
 import useGameStore from "../state/game-store";
@@ -16,6 +17,7 @@ import type { Player } from "../types";
 
 export default function GameScreen({ navigation }: ScreenProps<"Game">) {
   const {
+    name,
     players,
     currentRoundScores,
     updateRoundScore,
@@ -25,7 +27,6 @@ export default function GameScreen({ navigation }: ScreenProps<"Game">) {
     gameEnded,
     rebuyLimit,
     scoreLimit,
-    saveGame,
   } = useGameStore();
   const { width, height } = useWindowDimensions();
   const [selected, select] = useState<Player | null>(null);
@@ -36,11 +37,13 @@ export default function GameScreen({ navigation }: ScreenProps<"Game">) {
   };
   return (
     <Page
+      saveOnBack={!gameEnded}
       title={"Ronda " + round}
       subtitle={
         gameEnded
           ? "Partida terminada"
-          : "Límite de " +
+          : (name ? name + " · " : "") +
+            "Límite de " +
             scoreLimit +
             " puntos  ·  Reenganches " +
             (rebuyLimit ?? "∞")
@@ -61,7 +64,7 @@ export default function GameScreen({ navigation }: ScreenProps<"Game">) {
           </View>
         </View>
       }
-      onBack={() => navigation.popToTop()}
+      onBack={navigation.goBack}
       footer={
         <Button
           label={gameEnded ? "Ver resultados" : "Siguiente ronda"}
@@ -70,6 +73,7 @@ export default function GameScreen({ navigation }: ScreenProps<"Game">) {
         />
       }
     >
+      <SaveGuard />
       <View style={[ui.row, { marginBottom: 10, paddingHorizontal: 14 }]}>
         <Text style={[styles.column, ui.fill]}>Jugador</Text>
         <Text style={[styles.column, styles.total]}>Total</Text>
@@ -145,7 +149,6 @@ export default function GameScreen({ navigation }: ScreenProps<"Game">) {
           onClose={() => select(null)}
           onSave={(amount) => {
             updateRoundScore(selected.id, amount);
-            saveGame();
             select(null);
           }}
           onChinchon={() => {

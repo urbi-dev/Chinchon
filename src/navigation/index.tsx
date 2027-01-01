@@ -4,6 +4,7 @@ import {
   NativeStackScreenProps,
 } from "@react-navigation/native-stack";
 import HomeScreen from "../screens/HomeScreen";
+import SavedGamesScreen from "../screens/SavedGamesScreen";
 import PlayerSetupScreen from "../screens/PlayerSetupScreen";
 import ConfigScreen from "../screens/ConfigScreen";
 import GameScreen from "../screens/GameScreen";
@@ -13,6 +14,7 @@ import { colors } from "../theme";
 
 type Routes = {
   Home: undefined;
+  SavedGames: undefined;
   PlayerSetup: undefined;
   Config: undefined;
   Game: undefined;
@@ -40,6 +42,7 @@ export default function AppNavigator() {
     <NavigationContainer theme={theme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Home" component={HomeScreen} />
+        <Stack.Screen name="SavedGames" component={SavedGamesScreen} />
         <Stack.Screen name="PlayerSetup" component={PlayerSetupScreen} />
         <Stack.Screen name="Config" component={ConfigScreen} />
         <Stack.Screen name="Game" component={GameScreen} />

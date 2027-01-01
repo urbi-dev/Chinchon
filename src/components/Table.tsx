@@ -105,6 +105,7 @@ export function Table({ children }: { children: ReactNode }) {
 
 type PageProps = {
   title: string;
+  saveOnBack?: boolean;
   subtitle?: string;
   onBack: () => void;
   right?: ReactNode;
@@ -115,6 +116,7 @@ type PageProps = {
 
 export function Page({
   title,
+  saveOnBack,
   subtitle,
   onBack,
   right,
@@ -130,12 +132,34 @@ export function Page({
       >
         <View style={[styles.page, wide && { maxWidth: 1000 }]}>
           <View style={[ui.row, styles.header]}>
-            <IconButton icon="arrow-back" label="Volver" onPress={onBack} />
-            <View style={[ui.row, ui.fill, { justifyContent: "center" }]}>
-              <Mark size={38} />
-              <Text style={styles.brand}>Chinchón</Text>
-            </View>
-            <View style={{ width: 44 }} />
+            {saveOnBack ? (
+              <>
+                <Pressable
+                  accessibilityLabel="Guardar y salir"
+                  accessibilityRole="button"
+                  onPress={onBack}
+                  style={({ pressed }) => [
+                    ui.row,
+                    ui.fill,
+                    { minHeight: 44 },
+                    pressed && styles.pressed,
+                  ]}
+                >
+                  <Ionicons name="arrow-back" size={22} color={colors.felt} />
+                  <Text style={styles.save}>Guardar y salir</Text>
+                </Pressable>
+                <Mark size={38} />
+              </>
+            ) : (
+              <>
+                <IconButton icon="arrow-back" label="Volver" onPress={onBack} />
+                <View style={[ui.row, ui.fill, { justifyContent: "center" }]}>
+                  <Mark size={38} />
+                  <Text style={styles.brand}>Chinchón</Text>
+                </View>
+                <View style={{ width: 44 }} />
+              </>
+            )}
           </View>
           <ScrollView
             keyboardShouldPersistTaps="handled"
@@ -216,6 +240,12 @@ const styles = StyleSheet.create({
   },
   page: { width: "100%", maxWidth: 640, alignSelf: "center", flex: 1 },
   header: { paddingHorizontal: 20, paddingVertical: 12 },
+  save: {
+    marginLeft: 8,
+    fontFamily: font.bold,
+    fontSize: 16,
+    color: colors.felt,
+  },
   brand: {
     marginLeft: 7,
     color: colors.felt,

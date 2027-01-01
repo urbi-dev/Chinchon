@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import {
   Pressable,
   ScrollView,
@@ -18,40 +18,16 @@ import type { ScreenProps } from "../navigation";
 import { colors, font, ui } from "../theme";
 
 export default function HomeScreen({ navigation }: ScreenProps<"Home">) {
-  const { loadGame, startNewGame, gameEnded } = useGameStore();
-  const [saved, setSaved] = useState<boolean | "error" | null>(null);
-  const [dialog, setDialog] = useState<"guide" | "replace" | "error" | null>(
-    null,
-  );
+  const { catalog, refreshGames, startNewGame, loadGame } = useGameStore();
+  useFocusEffect(refreshGames);
+  const games = catalog && catalog !== "error" ? catalog.games : [];
+  const recent = games.find((game) => !game.gameEnded) ?? games[0];
+  const [guide, setGuide] = useState(false);
   const { width, height } = useWindowDimensions();
-  const size = Math.max(210, Math.min(width * 0.82, height * 0.48, 430));
-  useFocusEffect(
-    useCallback(() => {
-      let active = true;
-      setSaved(null);
-      loadGame()
-        .then((exists) => {
-          if (active) setSaved(exists);
-        })
-        .catch(() => {
-          if (active) {
-            setSaved("error");
-            setDialog("error");
-          }
-        });
-      return () => {
-        active = false;
-      };
-    }, [loadGame]),
+  const size = Math.max(
+    200,
+    Math.min(width * 0.82, height * (recent ? 0.4 : 0.48), 430),
   );
-
-  const close = () => setDialog(null);
-  const begin = () => {
-    close();
-    startNewGame();
-    navigation.navigate("PlayerSetup");
-  };
-
   return (
     <Table>
       <ScrollView
@@ -63,55 +39,53 @@ export default function HomeScreen({ navigation }: ScreenProps<"Home">) {
           <Button
             label="Nueva partida"
             icon="add"
-            disabled={saved === null}
-            onPress={() => (saved ? setDialog("replace") : begin())}
+            onPress={() => {
+              startNewGame();
+              navigation.navigate("PlayerSetup");
+            }}
           />
+          {recent && (
+            <View style={{ marginTop: 16 }}>
+              <Button
+                tone="outline"
+                label={
+                  recent.gameEnded ? "Ver resultados" : "Continuar partida"
+                }
+                icon={recent.gameEnded ? "trophy-outline" : "play"}
+                onPress={() => {
+                  loadGame(recent);
+                  navigation.navigate(
+                    recent.gameEnded ? "Classification" : "Game",
+                  );
+                }}
+              />
+            </View>
+          )}
           <View style={{ marginTop: 16 }}>
             <Button
               tone="outline"
-              disabled={saved !== true}
-              label={
-                gameEnded && saved === true
-                  ? "Ver resultados"
-                  : "Continuar partida"
-              }
-              icon={gameEnded && saved === true ? "trophy-outline" : "play"}
-              onPress={() =>
-                navigation.navigate(gameEnded ? "Classification" : "Game")
-              }
+              label="Partidas guardadas"
+              icon="albums-outline"
+              onPress={() => navigation.navigate("SavedGames")}
             />
           </View>
         </View>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Guía rápida"
-          onPress={() => setDialog("guide")}
+          onPress={() => setGuide(true)}
           style={({ pressed }) => [styles.guide, pressed && { opacity: 0.65 }]}
         >
           <Ionicons name="help-circle-outline" color={colors.felt} size={21} />
           <Text style={styles.help}>Guía rápida</Text>
         </Pressable>
       </ScrollView>
-      {dialog === "replace" && (
+      {guide && (
         <AppModal
-          title="¿Nueva partida?"
-          message="Esta acción borrará la partida guardada."
-          action="Borrar y empezar"
-          danger
-          onConfirm={begin}
-          onClose={close}
-        />
-      )}
-      {dialog === "error" && (
-        <AppModal
-          title="No se pudo cargar"
-          message="No se ha podido abrir la partida guardada."
-          onClose={close}
+          title="Guía rápida"
+          onClose={() => setGuide(false)}
           action="Entendido"
-        />
-      )}
-      {dialog === "guide" && (
-        <AppModal title="Guía rápida" onClose={close} action="Entendido">
+        >
           <Text style={ui.name}>Prepara la mesa</Text>
           <Text style={styles.detail}>
             Añade al menos dos jugadores y elige el límite de puntos y los
@@ -128,6 +102,12 @@ export default function HomeScreen({ navigation }: ScreenProps<"Home">) {
             Una escalera de siete cartas del mismo palo puede dar la victoria
             directa. Acordad cómo cuentan los comodines antes de empezar. Para
             dar la victoria, toca el nombre y elige «¡Chinchón!».
+          </Text>
+          <Text style={ui.name}>Guarda y retoma</Text>
+          <Text style={styles.detail}>
+            Cada partida se guarda automáticamente en este dispositivo.
+            «Continuar partida» abre la última en curso. En «Partidas guardadas»
+            puedes elegir otra o consultar los resultados anteriores.
           </Text>
           <Text style={ui.small}>Chinchón · v{version}</Text>
         </AppModal>

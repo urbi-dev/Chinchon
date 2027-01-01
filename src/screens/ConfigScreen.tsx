@@ -1,4 +1,5 @@
-import { StyleSheet, Text, View } from "react-native";
+import { useState } from "react";
+import { StyleSheet, Text, TextInput, View } from "react-native";
 import { Button, IconButton, Page } from "../components/Table";
 import type { ScreenProps } from "../navigation";
 import useGameStore from "../state/game-store";
@@ -55,10 +56,14 @@ export default function ConfigScreen({ navigation }: ScreenProps<"Config">) {
     setRebuyLimit,
     scoreLimit,
     setScoreLimit,
-    saveGame,
+    beginGame,
+    saveStatus,
   } = useGameStore();
-  const start = () => {
-    saveGame();
+  const [name, setName] = useState("");
+  const start = async () => {
+    if (saveStatus === "saving") return;
+    const saved = await beginGame(name);
+    if (!saved || !navigation.isFocused()) return;
     navigation.reset({
       index: 1,
       routes: [{ name: "Home" }, { name: "Game" }],
@@ -69,8 +74,40 @@ export default function ConfigScreen({ navigation }: ScreenProps<"Config">) {
       title="Configuración"
       subtitle={players.length + " jugadores en la mesa"}
       onBack={navigation.goBack}
-      footer={<Button label="Empezar partida" icon="play" onPress={start} />}
+      footer={
+        <>
+          {saveStatus === "error" && (
+            <Text
+              accessibilityRole="alert"
+              style={[ui.small, { color: colors.red, marginBottom: 8 }]}
+            >
+              No se pudo guardar la partida. Comprueba el espacio disponible y
+              vuelve a intentarlo.
+            </Text>
+          )}
+          <Button
+            label="Empezar partida"
+            icon="play"
+            disabled={saveStatus === "saving"}
+            onPress={start}
+          />
+        </>
+      }
     >
+      <Text style={ui.label}>Nombre de la partida</Text>
+      <TextInput
+        accessibilityLabel="Nombre de la partida"
+        placeholder="Opcional, p. ej. Domingo en casa"
+        placeholderTextColor={colors.muted}
+        maxLength={60}
+        value={name}
+        onChangeText={setName}
+        style={styles.input}
+        returnKeyType="done"
+      />
+      <Text style={[ui.small, { marginBottom: 20 }]}>
+        Se guardará automáticamente en este dispositivo.
+      </Text>
       <Stepper
         label="Límite de puntos"
         hint="Si lo superas, tendrás que reengancharte."
@@ -94,6 +131,15 @@ export default function ConfigScreen({ navigation }: ScreenProps<"Config">) {
   );
 }
 const styles = StyleSheet.create({
+  input: {
+    ...ui.panel,
+    ...ui.body,
+    color: colors.text,
+    minHeight: 52,
+    paddingHorizontal: 14,
+    marginVertical: 10,
+    borderRadius: 14,
+  },
   setting: { padding: 20, marginBottom: 16 },
   controls: { ...ui.row, justifyContent: "space-between", marginTop: 20 },
   value: {

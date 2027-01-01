@@ -20,7 +20,7 @@ Al actualizar Expo o `react-native-svg`, comprueba si ya admiten las versiones c
 
 ## Aplicaciones nativas
 
-La web y las compilaciones nativas usan AsyncStorage 3 con la clave existente `chinchon-game`. Expo Go para SDK 58 incorpora la versión 2.2.0. Por eso `expo.install.exclude` exceptúa esa recomendación concreta y los comandos de móvil compilan la app localmente. Revisa la excepción al actualizar el SDK.
+La web y las compilaciones nativas usan AsyncStorage 3 y conservan la partida anterior de la clave `chinchon-game`. Las partidas nuevas se guardan por separado. Expo Go para SDK 58 incorpora la versión 2.2.0. Por eso `expo.install.exclude` exceptúa esa recomendación concreta y los comandos de móvil compilan la app localmente. Revisa la excepción al actualizar el SDK.
 
 ```bash
 npm run android     # Requiere el SDK de Android y Java

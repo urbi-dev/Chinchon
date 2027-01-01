@@ -8,6 +8,8 @@
 
 | Campo | Tipo | Default | Descripción |
 |---|---|---|---|
+| `gameId` | `string \| null` | `null` | Clave de la partida abierta |
+| `name` | `string` | `""` | Nombre opcional |
 | `players` | `Player[]` | `[]` | Todos los jugadores |
 | `round` | `number` | `1` | Ronda actual |
 | `history` | `RoundHistory[]` | `[]` | Histórico de puntuaciones por ronda |
@@ -17,32 +19,17 @@
 | `gameWinnerId` | `string \| null` | `null` | ID del ganador |
 | `gameEnded` | `boolean` | `false` | Partida terminada |
 
-## Tipos
-
-```typescript
-// src/types/index.ts
-type Player = {
-  id: string;
-  name: string;
-  score: number;       // total acumulado
-  rebuys: number;      // reenganches usados
-  isEliminated: boolean;
-};
-
-type GameState = {
-  players: Player[];
-  rebuyLimit: number | null;
-  scoreLimit: number;
-};
-```
-
 ## Persistencia
 
-Manual, sin middleware de Zustand. Se usa `AsyncStorage` con clave `"chinchon-game"`.
+`src/state/saved-games.ts` usa AsyncStorage sin middleware. Las partidas nuevas tienen una clave independiente con el prefijo `chinchon:game:`. La clave original `chinchon-game` permanece en su sitio y se muestra como «Partida anterior» hasta que tenga fecha de actualización.
+
+El tipo `GameState` de `src/types/index.ts` recoge los datos de una partida. `SavedGame` añade el identificador de almacenamiento y la fecha del último cambio. El catálogo y el estado de guardado se mantienen en memoria.
 
 La app llama a `saveGame()` al empezar la partida, confirmar una puntuación, cerrar una ronda o declarar una victoria por chinchón. Cerrar el modal de puntos sin guardar descarta los cambios del modal.
 
-`loadGame()` restaura los datos guardados al entrar en Inicio. `startNewGame()` borra la partida anterior y restablece los valores iniciales.
+Las escrituras y los borrados se ejecutan en orden. `listGames()` espera las escrituras pendientes, valida cada registro por separado y ordena las partidas por fecha de modificación. Si un registro está dañado, se conserva y se avisa en «Mis partidas».
+
+La creación inicial debe guardarse antes de abrir la mesa. Si falla un guardado durante el juego, `SaveGuard` permite reintentar y pide confirmación para salir sin guardar.
 
 ## Acciones principales
 
@@ -61,8 +48,8 @@ Ver `docs/scoring.md` para algoritmo completo.
 ### `chinchonWin(winnerId: string)`
 Victoria instantánea: `gameWinnerId = winnerId`, `gameEnded = true`. Sin scoring.
 
-### `loadGame()`
-Restaura estado completo desde AsyncStorage.
+### `loadGame(game)`
+Restaura la partida elegida del catálogo y conserva su clave para los siguientes guardados.
 
 ### `startNewGame()`
-Resetea TODO el estado a valores iniciales y limpia AsyncStorage.
+Restablece la mesa en memoria sin borrar partidas. `beginGame(name)` asigna la nueva clave al confirmar la configuración.

@@ -8,21 +8,27 @@ import { colors, font, ui } from "../theme";
 export default function ClassificationScreen({
   navigation,
 }: ScreenProps<"Classification">) {
-  const { players, gameWinnerId, gameEnded, history, round } = useGameStore();
+  const { name, players, gameWinnerId, gameEnded, history, round } =
+    useGameStore();
   const ranking = [...players].sort((a, b) => {
     if (a.id === gameWinnerId) return -1;
     if (b.id === gameWinnerId) return 1;
     return Number(a.isEliminated) - Number(b.isEliminated) || a.score - b.score;
   });
   const chinchon = gameEnded && history.length < round;
-  const back = () => (gameEnded ? navigation.popToTop() : navigation.goBack());
+  const home = () => navigation.popToTop();
   return (
     <Page
       title={gameEnded ? "Resultados" : "Clasificación"}
-      onBack={back}
+      saveOnBack={!gameEnded}
+      onBack={() => {
+        const { routes, index } = navigation.getState();
+        if (routes[index - 1]?.name === "SavedGames") navigation.goBack();
+        else home();
+      }}
       subtitle={
         gameEnded
-          ? undefined
+          ? name || undefined
           : history.length === 0
             ? "Todavía no hay rondas cerradas."
             : "Tras la ronda " + history.length
@@ -31,7 +37,7 @@ export default function ClassificationScreen({
         <Button
           label={gameEnded ? "Volver al inicio" : "Continuar"}
           icon={gameEnded ? "home-outline" : "arrow-forward"}
-          onPress={back}
+          onPress={gameEnded ? home : navigation.goBack}
         />
       }
     >
