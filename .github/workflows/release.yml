@@ -69,6 +69,12 @@ jobs:
           distribution: "temurin"
           java-version: "17"
 
+      - name: Ensure Android signing tools
+        run: |
+          if [[ ! -x "$ANDROID_HOME/build-tools/36.0.0/apksigner" ]]; then
+            sdkmanager "build-tools;36.0.0"
+          fi
+
       - name: Install dependencies
         run: npm ci
 
