@@ -1,3 +1,9 @@
+# [1.3.0](https://github.com/urbi-dev/Chinchon/compare/v1.2.1...v1.3.0) (2027-01-01)
+
+### Features
+
+* save and resume multiple Chinchon games ([0b8be2d](https://github.com/urbi-dev/Chinchon/commit/0b8be2d7ed05c98cd280397eccbc2a6a94da86a8))
+
 ## [1.2.1](https://github.com/urbi-dev/Chinchon/compare/v1.2.0...v1.2.1) (2027-01-01)
 
 ### Bug Fixes
