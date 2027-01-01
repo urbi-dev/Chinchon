@@ -40,9 +40,64 @@ jobs:
 
   build-android:
     needs: plan
-    uses: ./.github/workflows/android.yml
-    with:
-      version: ${{ needs.plan.outputs.version }}
+    runs-on: ubuntu-latest
+    environment: android-production
+    steps:
+      - name: Check signing configuration before building
+        env:
+          SIGNING_READY: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && secrets.ANDROID_KEYSTORE_PASSWORD != '' }}
+        run: |
+          if [[ "$SIGNING_READY" != true ]]; then
+            echo "::error::Faltan los secretos de firma de android-production."
+            exit 1
+          fi
+
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Setup Node
+        uses: actions/setup-node@v5
+        with:
+          node-version-file: ".nvmrc"
+          cache: npm
+
+      - name: Setup Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Apply build version
+        env:
+          BUILD_VERSION: ${{ needs.plan.outputs.version }}
+        run: node scripts/prepare-version.mjs "$BUILD_VERSION"
+
+      - name: Generate native project
+        run: npx expo prebuild --platform android --no-install
+
+      - name: Build APK
+        run: |
+          cd android
+          ./gradlew :app:assembleRelease --no-daemon
+
+      - name: Sign and verify production APK
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          BUILD_VERSION: ${{ needs.plan.outputs.version }}
+        run: bash scripts/sign-android.sh
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: chinchon-android
+          path: ${{ runner.temp }}/app-release.apk
+          if-no-files-found: error
 
   release:
     needs: [plan, build-web, build-android]
