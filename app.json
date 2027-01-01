@@ -2,7 +2,7 @@
   "expo": {
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#22c55e",
+        "backgroundColor": "#006644",
         "foregroundImage": "./assets/adaptive-icon.png"
       }
     },
@@ -10,7 +10,7 @@
     "ios": {
       "supportsTablet": true
     },
-    "name": "chinchon-calc",
+    "name": "Chinchón",
     "orientation": "portrait",
     "slug": "chinchon-calc",
     "userInterfaceStyle": "light",
@@ -23,7 +23,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#ffffff",
+          "backgroundColor": "#fdfcf7",
           "image": "./assets/splash-icon.png",
           "resizeMode": "contain"
         }

@@ -1,5 +1,5 @@
 {
-  "background_color": "#ffffff",
+  "background_color": "#fdfcf7",
   "description": "Calculadora de puntuaciones para el juego de cartas Chinchón",
   "display": "standalone",
   "icons": [
@@ -14,7 +14,7 @@
       "type": "image/png"
     },
     {
-      "purpose": "any maskable",
+      "purpose": "any",
       "sizes": "180x180",
       "src": "./assets/web-icons/icon-180.png",
       "type": "image/png"
@@ -25,5 +25,5 @@
   "scope": "/",
   "short_name": "Chinchón",
   "start_url": "/",
-  "theme_color": "#22c55e"
+  "theme_color": "#fdfcf7"
 }
