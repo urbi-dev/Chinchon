@@ -23,7 +23,7 @@
         "assets": [
           {
             "path": "artifacts/android/app-release.apk",
-            "label": "Android APK"
+            "name": "Chinchon-${nextRelease.version}.apk"
           },
           {
             "path": "artifacts/chinchon-web.zip",
