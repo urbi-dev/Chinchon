@@ -1,3 +1,9 @@
+## [1.2.1](https://github.com/urbi-dev/Chinchon/compare/v1.2.0...v1.2.1) (2027-01-01)
+
+### Bug Fixes
+
+* **android:** sign production APKs and build with the release version ([9787824](https://github.com/urbi-dev/Chinchon/commit/97878242ad5506c7358b71c80978ffa0869d6da7))
+
 # [1.2.0](https://github.com/urbi-dev/Chinchon/compare/v1.1.0...v1.2.0) (2027-01-01)
 
 ### Bug Fixes
